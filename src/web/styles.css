@@ -1,0 +1,17 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+/* Teal & Mango brand system (from the UI skill file, B4). */
+@theme {
+  --color-teal-deep: #005951;
+  --color-mint: #b4ebd4;
+  --color-mango: #ffc452;
+  --color-ink: #092e2b;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: #ffffff;
+}
