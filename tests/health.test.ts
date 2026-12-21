@@ -9,6 +9,14 @@ describe("health", () => {
     expect(res.body.ok).toBe(true);
   });
 
+  it("answers on both /mcp and /api/mcp (Vercel rewrite path)", async () => {
+    for (const path of ["/mcp", "/api/mcp"]) {
+      const res = await request(createApp()).get(path);
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe("mcp_not_ready");
+    }
+  });
+
   it("returns JSON 404 for unknown API paths", async () => {
     const res = await request(createApp()).get("/api/nope");
     expect(res.status).toBe(404);

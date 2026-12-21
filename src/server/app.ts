@@ -14,13 +14,17 @@ export function createApp() {
     res.json({ ok: true, service: "twiggy-genie", time: new Date().toISOString() });
   });
 
-  // Commerce API routes, auth, eval token and the MCP endpoint are added
-  // module by module. Unknown API paths return JSON, never the SPA HTML.
+  // Canonical endpoint is /mcp. On Vercel it rewrites to the /api/mcp
+  // function, so Express must answer on both paths. This must be mounted
+  // before the /api catch-all below, or /api/mcp would hit that first.
+  app.use(["/mcp", "/api/mcp"], (_req, res) => {
+    res.status(404).json({ error: "mcp_not_ready" });
+  });
+
+  // Commerce API routes, auth and the eval token are added module by module.
+  // Unknown API paths return JSON, never the SPA HTML.
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "not_found" });
-  });
-  app.use("/mcp", (_req, res) => {
-    res.status(404).json({ error: "mcp_not_ready" });
   });
 
   return app;
