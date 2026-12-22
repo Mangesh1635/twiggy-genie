@@ -1,4 +1,5 @@
 import express from "express";
+import { authRouter } from "./routes/auth.js";
 
 /**
  * The Express app is created here and exported without listening.
@@ -21,11 +22,18 @@ export function createApp() {
     res.status(404).json({ error: "mcp_not_ready" });
   });
 
+  app.use("/api", authRouter);
   // Commerce API routes, auth and the eval token are added module by module.
   // Unknown API paths return JSON, never the SPA HTML.
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "not_found" });
   });
+  app.use(
+  (err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error(err);
+    res.status(500).json({ error: "server_error" });
+  },
+);
 
   return app;
 }
