@@ -1,1 +1,1 @@
-{"buildCommand":"npm run build","framework":"vite","outputDirectory":"dist","rewrites": [{"source": "/mcp", "destination": "/api/mcp"}]}
+{"buildCommand": "npm run build", "outputDirectory": "dist", "framework": "vite", "rewrites": [{"source": "/mcp", "destination": "/api/mcp"}, {"source": "/api/(.*)", "destination": "/api/index"}]}
