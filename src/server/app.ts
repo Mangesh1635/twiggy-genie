@@ -1,10 +1,11 @@
 import express from "express";
 import { authRouter } from "./routes/auth.js";
+import { commerceRouter } from "./routes/commerce.js";
 
 /**
  * The Express app is created here and exported without listening.
  * - Locally, src/server/index.ts calls app.listen().
- * - On Vercel, api/[...path].ts and api/mcp.ts export this same app as a
+ * - On Vercel, api/index.ts (via vercel.json rewrites) and api/mcp.ts export this same app as a
  *   serverless function, so /api/* and /mcp live on the same domain as the UI.
  */
 export function createApp() {
@@ -23,17 +24,19 @@ export function createApp() {
   });
 
   app.use("/api", authRouter);
-  // Commerce API routes, auth and the eval token are added module by module.
+  app.use("/api", commerceRouter);
+
   // Unknown API paths return JSON, never the SPA HTML.
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "not_found" });
   });
+
   app.use(
-  (err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error(err);
-    res.status(500).json({ error: "server_error" });
-  },
-);
+    (err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      console.error(err);
+      res.status(500).json({ error: "server_error" });
+    },
+  );
 
   return app;
 }
