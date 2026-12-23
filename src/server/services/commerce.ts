@@ -105,14 +105,28 @@ export async function searchRestaurants(userId: string, opts: SearchOptions = {}
   const loc = userLocation(user);
 
   const restaurantFilter: Record<string, unknown> = { city, isOpen: true };
-  if (opts.cuisine) restaurantFilter.cuisine = new RegExp(`^${opts.cuisine}$`, "i");
+  if (opts.cuisine) {
+    // Fuzzy: "Indian" should match "North Indian" / "South Indian".
+    const esc = opts.cuisine.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    restaurantFilter.cuisine = new RegExp(esc, "i");
+  }
   const restaurants = await Restaurant.find(restaurantFilter).lean();
   const byId = new Map(restaurants.map((r) => [r._id, r]));
 
   const dishFilter: Record<string, unknown> = { restaurantId: { $in: [...byId.keys()] } };
   if (opts.maxPrice != null) dishFilter.price = { $lte: opts.maxPrice };
   if (opts.minSpice != null) dishFilter.spiceLevel = { $gte: opts.minSpice };
-  if (opts.query) dishFilter.name = new RegExp(opts.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  if (opts.query) {
+    // Tokenised OR match: "spicy paneer" matches dishes containing either word,
+    // so adjectives in the query never zero out results.
+    const words = opts.query.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+    if (words.length) {
+      dishFilter.name = new RegExp(
+        words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"),
+        "i",
+      );
+    }
+  }
   const dishes = await Dish.find(dishFilter).lean();
 
   const grouped = new Map<string, typeof dishes>();

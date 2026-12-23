@@ -2,6 +2,7 @@ import express from "express";
 import { authRouter } from "./routes/auth.js";
 import { commerceRouter } from "./routes/commerce.js";
 import { handleMcp } from "./mcp.js";
+import { genieRouter } from "./routes/genie.js";
 
 /**
  * The Express app is created here and exported without listening.
@@ -29,6 +30,7 @@ export function createApp() {
 
   app.use("/api", authRouter);
   app.use("/api", commerceRouter);
+  app.use("/api", genieRouter);
 
   // Unknown API paths return JSON, never the SPA HTML.
   app.use("/api", (_req, res) => {
