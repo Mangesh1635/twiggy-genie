@@ -1,6 +1,7 @@
 import express from "express";
 import { authRouter } from "./routes/auth.js";
 import { commerceRouter } from "./routes/commerce.js";
+import { handleMcp } from "./mcp.js";
 
 /**
  * The Express app is created here and exported without listening.
@@ -19,8 +20,11 @@ export function createApp() {
   // Canonical endpoint is /mcp. On Vercel it rewrites to the /api/mcp
   // function, so Express must answer on both paths. This must be mounted
   // before the /api catch-all below, or /api/mcp would hit that first.
+  app.post(["/mcp", "/api/mcp"], (req, res, next) => {
+    handleMcp(req, res).catch(next);
+  });
   app.use(["/mcp", "/api/mcp"], (_req, res) => {
-    res.status(404).json({ error: "mcp_not_ready" });
+    res.status(405).json({ error: "method_not_allowed" });
   });
 
   app.use("/api", authRouter);

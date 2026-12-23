@@ -12,8 +12,8 @@ describe("health", () => {
   it("answers on both /mcp and /api/mcp (Vercel rewrite path)", async () => {
     for (const path of ["/mcp", "/api/mcp"]) {
       const res = await request(createApp()).get(path);
-      expect(res.status).toBe(404);
-      expect(res.body.error).toBe("mcp_not_ready");
+      expect(res.status).toBe(405);
+      expect(res.body.error).toBe("method_not_allowed");
     }
   });
 
