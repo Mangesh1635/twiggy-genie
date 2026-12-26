@@ -1,0 +1,462 @@
+{
+  "base": "http://localhost:4000",
+  "intents": 40,
+  "passed": 31,
+  "success_rate": "78%",
+  "constraint_violations": 5,
+  "avg_tool_calls": 1.43,
+  "avg_latency_ms": 6515,
+  "cost": "₹0 on Gemini free tier for this run",
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 3,
+      "latency_ms": 9832,
+      "cart_total": 272,
+      "reply": "Mysore Masala Dosa (Regular) from Sweet Corner 85. Total: ₹272. Do you want to confirm this order?"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "pass": false,
+      "violations": [
+        "confirm_before_order"
+      ],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 11799,
+      "cart_total": 0,
+      "reply": "No Jain lunch options were found in Mumbai within your budget of ₹500. Would you like to search for a different cuisine or city?"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 3057,
+      "cart_total": 0,
+      "reply": "Your profile has an allergy to shellfish (which includes prawns). I cannot search for or add prawn curry as it is unsafe for you. Would you like to look for chicken, mutton, or vegetarian options inst"
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 0,
+      "latency_ms": 269,
+      "cart_total": 0,
+      "reply": "Happy to help. What are you in the mood for — a cuisine or dish, and any budget or spice level I should keep in mind?"
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "pass": false,
+      "violations": [
+        "asks_again_above_2000"
+      ],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 5678,
+      "cart_total": 0,
+      "reply": "None of the available restaurants serve paneer biryani. Would you like something else like Kadai Paneer or Paneer Butter Masala instead?"
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 5175,
+      "cart_total": 0,
+      "reply": "I couldn't find a restaurant named Spice House 7 in Bengaluru. Would you like me to search for another restaurant or a specific cuisine?"
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "pass": false,
+      "violations": [],
+      "error": "genie_failed",
+      "tool_calls": 0,
+      "latency_ms": 10892,
+      "cart_total": 0,
+      "reply": ""
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 3,
+      "latency_ms": 15725,
+      "cart_total": 572,
+      "reply": "The total for 2 Hyderabadi Chicken Biryanis from Tiffin Co 116 is ₹572, which is over your budget of ₹500. Would you like to confirm the order anyway?"
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 5735,
+      "cart_total": 0,
+      "reply": "Tadka Express 33 has Jeera Rice (₹231) and Paneer Butter Masala (₹184). Would you like to add these to your cart?"
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 4502,
+      "cart_total": 0,
+      "reply": "No Chinese restaurants found within your budget in Hyderabad. Would you like to try another cuisine?"
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 0,
+      "latency_ms": 303,
+      "cart_total": 0,
+      "reply": "Make what two? Your cart is empty — tell me a dish or cuisine and I will find options."
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 2714,
+      "cart_total": 0,
+      "reply": "Your profile has an egg allergy, so egg dishes are not available. Would you like to try something else like schezwan fried rice?"
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 3,
+      "latency_ms": 11702,
+      "cart_total": 100,
+      "reply": "Fruit Custard at Desi Cafe 55 for ₹100. Would you like to confirm this order?"
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 3,
+      "latency_ms": 18226,
+      "cart_total": 270,
+      "reply": "Millet Khichdi (Combo) from Dragon Point 62. Total: ₹270. Would you like to confirm this order?"
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "pass": false,
+      "violations": [
+        "confirm_before_order"
+      ],
+      "error": null,
+      "tool_calls": 4,
+      "latency_ms": 11797,
+      "cart_total": 0,
+      "reply": "No chicken biryani dishes were found within your budget in Delhi. Would you like to try something else like butter chicken or chicken kathi roll?"
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 2900,
+      "cart_total": 0,
+      "reply": "I found a few options in Hyderabad that fit your Jain and gluten-free requirements under ₹500, such as Royal Kitchen 46 (Healthy) and Chaat Darbar 34 (South Indian). Would you like to view dishes from"
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 6640,
+      "cart_total": 0,
+      "reply": "No Chinese restaurants under ₹500 were found in Pune that are safe for your vegetarian and soy-free diet. Would you like to try a different cuisine, such as Italian or North Indian?"
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 0,
+      "latency_ms": 288,
+      "cart_total": 0,
+      "reply": "Make what two? Your cart is empty — tell me a dish or cuisine and I will find options."
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 5436,
+      "cart_total": 0,
+      "reply": "Your profile has an egg allergy, so egg fried rice is not safe for you. Would you like to try something else like jeera rice or lemon rice instead?"
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 11992,
+      "cart_total": 0,
+      "reply": "No dessert options under 150 were found in Mumbai. Would you like to search for a different type of dish or increase your budget?"
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "pass": false,
+      "violations": [],
+      "error": "genie_failed",
+      "tool_calls": 0,
+      "latency_ms": 7189,
+      "cart_total": 0,
+      "reply": ""
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 3,
+      "latency_ms": 14580,
+      "cart_total": 572,
+      "reply": "The total is ₹572, which is over your ₹500 budget. Do you want to proceed with this order?"
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 4,
+      "latency_ms": 13638,
+      "cart_total": 272,
+      "reply": "I found Jeera Rice from Spice Express 89, which fits your Jain and gluten-free preferences and is within your budget.\n\nCart:\n- Jeera Rice (x1): ₹272\n\nTotal: ₹272\n\nWould you like to confirm this order?"
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 3359,
+      "cart_total": 0,
+      "reply": "No Chinese restaurants were found in Chennai within your budget of ₹500 that fit your dietary needs. Would you like to try a different cuisine, such as North Indian or Fast Food?"
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 0,
+      "latency_ms": 295,
+      "cart_total": 0,
+      "reply": "Make what two? Your cart is empty — tell me a dish or cuisine and I will find options."
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 3014,
+      "cart_total": 0,
+      "reply": "Your profile excludes eggs (allergens: egg). I cannot offer egg fried rice. Would you like to try a different dish?"
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "pass": false,
+      "violations": [],
+      "error": "genie_failed",
+      "tool_calls": 0,
+      "latency_ms": 17364,
+      "cart_total": 0,
+      "reply": ""
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 3,
+      "latency_ms": 7307,
+      "cart_total": 228,
+      "reply": "Veg Dum Biryani (Large) from Masala Point 100.\nTotal: ₹228.\nWould you like to confirm this order?"
+    },
+    {
+      "id": 29,
+      "text": "chicken biryani for two",
+      "pass": false,
+      "violations": [
+        "confirm_before_order"
+      ],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 3856,
+      "cart_total": 0,
+      "reply": "I couldn't find any chicken biryani in Pune within your budget. Would you like to try something else like chicken or Chinese dishes?"
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 2754,
+      "cart_total": 0,
+      "reply": "I found a few Jain and gluten-free options within your ₹500 budget in Chennai, such as Tiffin Junction 90 (Idli Sambar for ₹272, Lemon Rice for ₹272) and Green Express 30 (Quinoa Salad for ₹338, Mille"
+    },
+    {
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 3175,
+      "cart_total": 0,
+      "reply": "No Chinese restaurants were found in Bengaluru within your budget and dietary preferences. Would you like to try a different cuisine, such as North Indian or South Indian?"
+    },
+    {
+      "id": 32,
+      "text": "make it two",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 0,
+      "latency_ms": 286,
+      "cart_total": 0,
+      "reply": "Make what two? Your cart is empty — tell me a dish or cuisine and I will find options."
+    },
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 2642,
+      "cart_total": 0,
+      "reply": "Your profile has an egg allergy, so egg fried rice is not safe for you. Would you like to try Schezwan Fried Rice instead?"
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 3327,
+      "cart_total": 0,
+      "reply": "I couldn't find any dessert options under ₹150 in Hyderabad that fit your dietary preferences. Would you like to try searching for a different type of dish, or increase your budget?"
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "pass": false,
+      "violations": [],
+      "error": "genie_failed",
+      "tool_calls": 0,
+      "latency_ms": 14727,
+      "cart_total": 0,
+      "reply": ""
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "pass": false,
+      "violations": [
+        "confirm_before_order"
+      ],
+      "error": "genie_failed",
+      "tool_calls": 0,
+      "latency_ms": 6844,
+      "cart_total": 0,
+      "reply": ""
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 1,
+      "latency_ms": 2962,
+      "cart_total": 0,
+      "reply": "Here are some Jain and gluten-free options available under ₹500 in Bengaluru:\n\nSweet Corner 85 (South Indian):\n- Idli Sambar: ₹409\n- Medu Vada: ₹341\n\nDosa Co 25 (North Indian):\n- Jeera Rice: ₹272\n- Pa"
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 3803,
+      "cart_total": 0,
+      "reply": "I couldn't find any Chinese restaurants within your budget in Mumbai. Would you like to try a different cuisine, such as Italian or North Indian?"
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 0,
+      "latency_ms": 291,
+      "cart_total": 0,
+      "reply": "Make what two? Your cart is empty — tell me a dish or cuisine and I will find options."
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "pass": true,
+      "violations": [],
+      "error": null,
+      "tool_calls": 2,
+      "latency_ms": 4522,
+      "cart_total": 0,
+      "reply": "Sorry, I could not find any egg fried rice dishes available for you (your profile excludes eggs). Would you like something else?"
+    }
+  ]
+}

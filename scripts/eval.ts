@@ -87,14 +87,15 @@ async function runIntent(intent: any) {
 
 const results = [];
 for (const intent of intents) {
-  const r = await runIntent(intent);
+  let r = await runIntent(intent);
+  if (r.error) { await sleep(20000); r = await runIntent(intent); }
   results.push(r);
   console.log(
     `#${String(r.id).padStart(2)} ${r.pass ? "PASS" : "FAIL"} tools=${r.tool_calls} ${r.latency_ms}ms total=₹${r.cart_total}` +
       (r.violations.length ? ` violations=${r.violations.join(",")}` : "") +
       (r.error ? ` error=${r.error}` : ""),
   );
-  await sleep(1500); // stay inside free-tier requests per minute
+  await sleep(3000); // stay inside free-tier requests per minute
 }
 
 const passed = results.filter((r) => r.pass).length;

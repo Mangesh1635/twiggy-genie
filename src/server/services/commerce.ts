@@ -64,11 +64,17 @@ async function getUser(userId: string) {
   return user;
 }
 
-function userLocation(user: Awaited<ReturnType<typeof getUser>>) {
+function userLocation(user: Awaited<ReturnType<typeof getUser>>, city?: string) {
+  // Browsing another city: measure ETA from that city's centre, not home.
+  if (city && city !== user.profile.city && CITY_CENTRES[city]) return CITY_CENTRES[city];
+  const centre = CITY_CENTRES[user.profile.city] ?? CITY_CENTRES.Bengaluru;
   if (user.profile.lat != null && user.profile.lng != null) {
-    return { lat: user.profile.lat, lng: user.profile.lng };
+    // Ignore stale coordinates far from the profile city (old defaults).
+    if (haversineKm(user.profile.lat, user.profile.lng, centre.lat, centre.lng) <= 60) {
+      return { lat: user.profile.lat, lng: user.profile.lng };
+    }
   }
-  return CITY_CENTRES[user.profile.city] ?? CITY_CENTRES.Bengaluru;
+  return centre;
 }
 
 function dishView(dish: InstanceType<typeof Dish>, profile: { diet: never; allergens: string[] }) {
@@ -103,7 +109,7 @@ export interface SearchOptions {
 export async function searchRestaurants(userId: string, opts: SearchOptions = {}) {
   const user = await getUser(userId);
   const city = opts.city ?? user.profile.city;
-  const loc = userLocation(user);
+  const loc = userLocation(user, city);
 
   const restaurantFilter: Record<string, unknown> = { city, isOpen: true };
   if (opts.cuisine) {
@@ -377,7 +383,7 @@ export async function placeOrder(
   const restaurant = await Restaurant.findById(cart.restaurantId);
   if (!restaurant) throw new CommerceError("restaurant_not_found", 404);
   if (!restaurant.isOpen) throw new CommerceError("restaurant_closed", 409);
-  const loc = userLocation(user);
+  const loc = userLocation(user, restaurant.city);
   const distance = haversineKm(loc.lat, loc.lng, restaurant.lat, restaurant.lng);
   const eta = etaMinutes(Math.max(...cart.items.map((i: CartItem) => i.prepMinutes)), distance);
 

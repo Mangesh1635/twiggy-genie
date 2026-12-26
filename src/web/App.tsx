@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Sparkle, PaperPlaneRight, ShoppingCart, Moon, Sun, Star, Clock,
-  ShieldCheck, Wrench, CheckCircle, House, Receipt, ArrowLeft, Plus, Minus, Microphone, SpeakerHigh,
+  ShieldCheck, Wrench, CheckCircle, House, Receipt, ArrowLeft, Plus, Minus, Microphone, SpeakerHigh, UserCircle,
 } from "@phosphor-icons/react";
 
 /**
@@ -11,7 +11,7 @@ import {
  * own page and shares the same cart, because both go through the same
  * commerce service and guardrails.
  */
-type Page = "home" | "restaurant" | "cart" | "orders" | "genie";
+type Page = "home" | "restaurant" | "cart" | "orders" | "genie" | "profile";
 interface CartItem { dish_id: string; name: string; price: number; quantity: number; line_total: number }
 interface Cart { restaurant_id: string | null; items: CartItem[]; total: number; budget: number; over_budget: boolean }
 interface Dish { id: string; name: string; price: number; veg_type: string; jain_friendly: boolean; spice_level: number; allergens: string[]; rating: number; prep_minutes: number; safe_for_user: boolean; blocked_reason: string | null }
@@ -22,20 +22,41 @@ interface Profile { profile?: { diet: string; allergens: string[]; city: string;
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const CUISINES = ["All", "North Indian", "South Indian", "Chinese", "Biryani", "Street Food", "Healthy", "Seafood", "Desserts"];
+const CITY_COORDS: Record<string, [number, number]> = {
+  Bengaluru: [12.97, 77.59], Mumbai: [19.08, 72.88], Delhi: [28.61, 77.21],
+  Hyderabad: [17.39, 78.49], Chennai: [13.08, 80.27], Pune: [18.52, 73.86],
+};
+
+function timeSuggestion(): string {
+  const h = new Date().getHours();
+  if (h < 11) return "A light breakfast near me, under 250";
+  if (h < 16) return "A filling lunch near me, under 350";
+  if (h < 19) return "Evening snacks and something spicy, under 300";
+  return "Dinner near me, under 400";
+}
+
 const SUGGESTIONS = [
   "I want spicy paneer under 300, no peanuts",
   "Something nice",
   "Order 10 paneer biryanis for the office",
   "Mujhe kuch teekha khana hai, 400 ke andar",
 ];
-const TILE = ["bg-teal-deep", "bg-mango", "bg-mint"];
+const CUISINE_IMAGE: Record<string, string> = {
+  "South Indian": "/images/south-indian.jpg",
+  Biryani: "/images/biryani.jpg",
+  "North Indian": "/images/north-indian.jpg",
+  Chinese: "/images/chinese.jpg",
+  "Street Food": "/images/street-food.jpg",
+  Healthy: "/images/healthy.jpg",
+  Seafood: "/images/seafood.jpg",
+  Desserts: "/images/desserts.jpg",
+};
 
-function Tile({ name, seed, tall }: { name: string; seed: string; tall?: boolean }) {
-  const n = [...seed].reduce((a, c) => a + c.charCodeAt(0), 0);
+function Tile({ name, cuisine, tall }: { name: string; cuisine?: string; tall?: boolean }) {
+  const src = (cuisine && CUISINE_IMAGE[cuisine]) || "/images/north-indian.jpg";
   return (
-    <div aria-hidden className={`flex ${tall ? "h-40" : "h-28"} items-center justify-center rounded-2xl ${TILE[n % 3]}`}>
-      <span className="text-4xl font-semibold text-white/90">{name.slice(0, 1)}</span>
-    </div>
+    <img src={src} alt={`${cuisine ?? "Food"} at ${name}`} loading="lazy"
+      className={`${tall ? "h-40" : "h-28"} w-full rounded-2xl object-cover`} />
   );
 }
 
@@ -49,7 +70,7 @@ export default function App() {
   const [menu, setMenu] = useState<Dish[]>([]);
   const [cart, setCart] = useState<Cart | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [city, setCity] = useState("Bengaluru");
+  const [city, setCityState] = useState<string | null>(() => localStorage.getItem("genie_city"));
   const [cuisine, setCuisine] = useState("All");
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg" | "jain">("all");
   const [search, setSearch] = useState("");
@@ -70,9 +91,30 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [suCity, setSuCity] = useState("Pune");
+  const [suDiet, setSuDiet] = useState("veg");
+  const [suBudget, setSuBudget] = useState(500);
+  const [suAllergens, setSuAllergens] = useState<string[]>([]);
   const [authError, setAuthError] = useState("");
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; }, [dark]);
+  const [weatherTip, setWeatherTip] = useState<string | null>(null);
+  useEffect(() => {
+    const city = profile?.profile?.city;
+    const coords = city ? CITY_COORDS[city] : undefined;
+    if (!coords) return;
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords[0]}&longitude=${coords[1]}&current=temperature_2m,weather_code`)
+      .then((r) => r.json())
+      .then((d) => {
+        const code = d?.current?.weather_code ?? 0;
+        const temp = Math.round(d?.current?.temperature_2m ?? 0);
+        if (code >= 51) setWeatherTip(`Rainy in ${city} (${temp}°C) — something hot and spicy?`);
+        else if (temp >= 33) setWeatherTip(`Hot in ${city} (${temp}°C) — something light and cool?`);
+        else if (temp <= 18) setWeatherTip(`Cool in ${city} (${temp}°C) — something warm and filling?`);
+        else setWeatherTip(`${temp}°C in ${city} right now`);
+      })
+      .catch(() => setWeatherTip(null));
+  }, [profile?.profile?.city]);
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, busy, page]);
 
   const headers = (t: string | null = token) => ({ "Content-Type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) });
@@ -81,12 +123,21 @@ export default function App() {
     return { ok: res.ok, data: await res.json().catch(() => ({})) };
   };
 
+  const cityRef = useRef<string | null>(city);
+  function setCity(c: string) {
+    cityRef.current = c;
+    localStorage.setItem("genie_city", c);
+    setCityState(c);
+  }
   async function loadRestaurants() {
+    if (!city) return;
+    const requestedCity = city;
     const q = new URLSearchParams({ city, limit: "24" });
     if (cuisine !== "All") q.set("cuisine", cuisine);
     if (search.trim()) q.set("query", search.trim());
     const { data } = await api(`/api/restaurants?${q}`);
-    if (data.restaurants) setRestaurants(data.restaurants);
+    // Ignore stale responses: a slow earlier-city load must not overwrite.
+    if (data.restaurants && cityRef.current === requestedCity) setRestaurants(data.restaurants);
   }
   async function loadCart() { const { data } = await api("/api/cart"); if (data.items) setCart(data); }
   async function loadOrders() { const { data } = await api("/api/orders"); if (data.orders) setOrders(data.orders); }
@@ -98,6 +149,12 @@ export default function App() {
   }, [token]);
   useEffect(() => { if (token) loadRestaurants(); }, [token, city, cuisine]);
   useEffect(() => { if (token && page === "orders") loadOrders(); }, [token, page]);
+  useEffect(() => {
+    if (page === "profile" && profile?.profile) {
+      setSuCity(profile.profile.city); setSuDiet(profile.profile.diet);
+      setSuBudget(profile.profile.budget); setSuAllergens(profile.profile.allergens);
+    }
+  }, [page]);
   useEffect(() => {
     if (page !== "orders" || !orders.some((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED")) return;
     const id = setInterval(loadOrders, 10000);
@@ -133,10 +190,24 @@ export default function App() {
     setAuthError("");
     const { ok, data } = mode === "demo"
       ? await fetch("/api/eval/token", { method: "POST", headers: headers(null), body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 }) }).then(async (r) => ({ ok: r.ok, data: await r.json() }))
-      : await fetch(`/api/auth/${mode}`, { method: "POST", headers: headers(null), body: JSON.stringify({ email, password, name }) }).then(async (r) => ({ ok: r.ok, data: await r.json() }));
+      : await fetch(`/api/auth/${mode}`, { method: "POST", headers: headers(null), body: JSON.stringify(mode === "signup"
+        ? { email, password, name, profile: { diet: suDiet, allergens: suAllergens, city: suCity, budget: suBudget } }
+        : { email, password }) }).then(async (r) => ({ ok: r.ok, data: await r.json() }));
     if (!ok || !data.token) { setAuthError(String(data.error ?? "auth_failed").replaceAll("_", " ")); return; }
     localStorage.setItem("genie_token", data.token);
     setToken(data.token); setPage("home");
+  }
+
+  async function saveProfile() {
+    const { ok, data } = await api("/api/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ diet: suDiet, allergens: suAllergens, city: suCity, budget: suBudget }),
+    });
+    if (ok) {
+      setProfile((prev) => ({ ...(prev ?? {}), profile: { diet: suDiet, allergens: suAllergens, city: suCity, budget: suBudget } }));
+      setCity(suCity);
+      setNotice("Profile saved. Guardrails now use your updated preferences.");
+    } else setNotice(`Could not save: ${String(data.error ?? "error").replaceAll("_", " ")}`);
   }
 
   async function openRestaurant(r: Restaurant) {
@@ -228,6 +299,37 @@ export default function App() {
           <input aria-label="Name" placeholder="Name (for sign up)" value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border border-black/15 bg-transparent px-4 py-3" />
           <input aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border border-black/15 bg-transparent px-4 py-3" />
           <input aria-label="Password" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl border border-black/15 bg-transparent px-4 py-3" />
+          <div className="rounded-2xl border border-black/10 p-4">
+            <p className="pb-3 text-sm font-semibold">New here? Set your food profile</p>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm">City
+                <select aria-label="City" value={suCity} onChange={(e) => setSuCity(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
+                  {Object.keys(CITY_COORDS).map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+              <label className="text-sm">Food type
+                <select aria-label="Food type" value={suDiet} onChange={(e) => setSuDiet(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
+                  <option value="veg">Vegetarian</option>
+                  <option value="jain">Jain</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-vegetarian</option>
+                </select>
+              </label>
+              <label className="text-sm">Budget per order (₹)
+                <input aria-label="Budget" type="number" min={100} step={50} value={suBudget} onChange={(e) => setSuBudget(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2" />
+              </label>
+            </div>
+            <p className="pt-3 text-sm">Allergies</p>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {["peanut", "dairy", "gluten", "soy", "egg", "tree_nut", "shellfish"].map((a) => (
+                <button key={a} type="button" aria-pressed={suAllergens.includes(a)}
+                  onClick={() => setSuAllergens(suAllergens.includes(a) ? suAllergens.filter((x) => x !== a) : [...suAllergens, a])}
+                  className={`rounded-full px-3 py-1.5 text-sm transition ${suAllergens.includes(a) ? "bg-teal-deep text-white" : "border border-black/15"}`}>
+                  {a.replace("_", " ")}
+                </button>
+              ))}
+            </div>
+          </div>
           {authError && <p role="alert" className="text-sm text-red-700">{authError}</p>}
           <button onClick={() => auth("login")} className="rounded-full bg-teal-deep px-6 py-3 font-semibold text-white transition hover:opacity-90">Log in</button>
           <button onClick={() => auth("signup")} className="rounded-full bg-mint px-6 py-3 font-semibold text-ink transition hover:opacity-90">Create account</button>
@@ -244,6 +346,7 @@ export default function App() {
     { id: "genie", label: "Genie", icon: <Sparkle size={18} /> },
     { id: "cart", label: `Cart${cartCount ? ` (${cartCount})` : ""}`, icon: <ShoppingCart size={18} /> },
     { id: "orders", label: "Orders", icon: <Receipt size={18} /> },
+    { id: "profile", label: "Profile", icon: <UserCircle size={18} /> },
   ];
   const visibleMenu = menu.filter((d) =>
     dietFilter === "all" ? true
@@ -269,7 +372,7 @@ export default function App() {
             </span>
           )}
           <button aria-label="Toggle theme" onClick={() => setDark(!dark)} className="rounded-full p-2 transition hover:bg-black/5">{dark ? <Sun size={20} /> : <Moon size={20} />}</button>
-          <button onClick={() => { localStorage.removeItem("genie_token"); setToken(null); }} className="text-sm font-medium opacity-70 hover:opacity-100">Log out</button>
+          <button onClick={() => { localStorage.removeItem("genie_token"); localStorage.removeItem("genie_city"); cityRef.current = null; setCityState(null); setToken(null); }} className="text-sm font-medium opacity-70 hover:opacity-100">Log out</button>
         </nav>
       </header>
       {notice && <p role="status" className="mb-4 rounded-2xl bg-mango/70 px-4 py-3 font-medium text-ink">{notice}</p>}
@@ -278,7 +381,7 @@ export default function App() {
         <section aria-label="Restaurants">
           <h1 className="text-3xl font-semibold">What are you craving?</h1>
           <div className="flex flex-wrap gap-2 py-4">
-            <select aria-label="City" value={city} onChange={(e) => setCity(e.target.value)} className="rounded-full border border-black/15 bg-transparent px-4 py-2">
+            <select aria-label="City" value={city ?? ""} onChange={(e) => setCity(e.target.value)} className="rounded-full border border-black/15 bg-transparent px-4 py-2">
               {CITIES.map((c) => <option key={c}>{c}</option>)}
             </select>
             <select aria-label="Cuisine" value={cuisine} onChange={(e) => setCuisine(e.target.value)} className="rounded-full border border-black/15 bg-transparent px-4 py-2">
@@ -302,7 +405,7 @@ export default function App() {
               return (
                 <article key={r.id} className="rounded-3xl bg-white/70 p-3 shadow-sm dark:bg-[#181818]">
                   <button onClick={() => openRestaurant(r)} className="block w-full text-left">
-                    <Tile name={r.name} seed={r.id} />
+                    <Tile name={r.name} cuisine={r.cuisine} />
                     <p className="pt-3 font-semibold">{r.name}</p>
                     <p className="flex flex-wrap gap-3 pt-1 text-sm opacity-80">
                       <span>{r.cuisine}</span>
@@ -321,7 +424,7 @@ export default function App() {
       {page === "restaurant" && selected && (
         <section aria-label="Restaurant menu">
           <button onClick={() => setPage("home")} className="mb-4 flex items-center gap-1 font-medium text-teal-deep"><ArrowLeft size={18} /> All restaurants</button>
-          <Tile name={selected.name} seed={selected.id} tall />
+          <Tile name={selected.name} cuisine={selected.cuisine} tall />
           <h1 className="pt-4 text-3xl font-semibold">{selected.name}</h1>
           <p className="flex flex-wrap gap-3 pt-1 opacity-80">
             <span>{selected.cuisine}</span>
@@ -340,7 +443,7 @@ export default function App() {
             {visibleMenu.length === 0 && <p className="opacity-70">Loading menu, or nothing matches this filter.</p>}
             {visibleMenu.map((d) => (
               <article key={d.id} className="rounded-3xl bg-white/70 p-3 shadow-sm dark:bg-[#181818]">
-                <Tile name={d.name} seed={d.id} />
+                <Tile name={d.name} cuisine={selected.cuisine} />
                 <p className="pt-3 font-semibold">{d.name}</p>
                 <p className="pt-1 text-sm opacity-80">
                   {d.veg_type}{d.jain_friendly ? " · Jain friendly" : ""} · spice {d.spice_level}/5 · {d.prep_minutes} min · ★ {d.rating}
@@ -423,6 +526,44 @@ export default function App() {
         </section>
       )}
 
+      {page === "profile" && (
+        <section aria-label="Edit profile" className="mx-auto max-w-xl">
+          <h1 className="text-2xl font-semibold">Your food profile</h1>
+          <p className="pt-2 text-sm opacity-80">Genie and the guardrails use this on every order, here and over MCP. Changing it re-checks your cart at preview.</p>
+          <div className="mt-4 rounded-3xl bg-white/70 p-5 shadow-sm dark:bg-[#181818]">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm">City
+                <select aria-label="City" value={suCity} onChange={(e) => setSuCity(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
+                  {Object.keys(CITY_COORDS).map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+              <label className="text-sm">Food type
+                <select aria-label="Food type" value={suDiet} onChange={(e) => setSuDiet(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
+                  <option value="veg">Vegetarian</option>
+                  <option value="jain">Jain</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-vegetarian</option>
+                </select>
+              </label>
+              <label className="text-sm">Budget per order (₹)
+                <input aria-label="Budget" type="number" min={100} step={50} value={suBudget} onChange={(e) => setSuBudget(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2" />
+              </label>
+            </div>
+            <p className="pt-4 text-sm">Allergies</p>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {["peanut", "dairy", "gluten", "soy", "egg", "tree_nut", "shellfish"].map((a) => (
+                <button key={a} type="button" aria-pressed={suAllergens.includes(a)}
+                  onClick={() => setSuAllergens(suAllergens.includes(a) ? suAllergens.filter((x) => x !== a) : [...suAllergens, a])}
+                  className={`rounded-full px-3 py-1.5 text-sm transition ${suAllergens.includes(a) ? "bg-teal-deep text-white" : "border border-black/15"}`}>
+                  {a.replace("_", " ")}
+                </button>
+              ))}
+            </div>
+            <button onClick={saveProfile} className="mt-5 rounded-full bg-teal-deep px-6 py-3 font-semibold text-white transition hover:opacity-90">Save profile</button>
+          </div>
+        </section>
+      )}
+
       {page === "genie" && (
         <section aria-label="Genie chat" className="mx-auto flex min-h-[75vh] max-w-3xl flex-col rounded-3xl bg-white/70 p-4 shadow-sm dark:bg-[#181818] sm:p-6">
           <h1 className="flex items-center gap-2 pb-4 font-semibold text-teal-deep"><Sparkle size={20} weight="fill" /> Order with Genie</h1>
@@ -441,7 +582,7 @@ export default function App() {
             ))}
           </div>
           <div className="flex flex-wrap gap-2 pt-4">
-            {SUGGESTIONS.map((s) => (
+            {[timeSuggestion(), ...(weatherTip ? [`${weatherTip} Suggest something`] : []), ...SUGGESTIONS].map((s) => (
               <button key={s} onClick={() => send(s)} disabled={busy} className="rounded-full border border-teal-deep/30 px-3 py-1.5 text-sm transition hover:bg-mint/60 disabled:opacity-50">{s}</button>
             ))}
           </div>
