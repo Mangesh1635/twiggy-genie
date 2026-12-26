@@ -569,3 +569,30 @@ fieldset { min-width: 0; border: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Order tracking: vertical progress line, green as status advances */
+.track { list-style: none; margin: 1rem 0; padding: 0; }
+.track-step { position: relative; display: flex; align-items: center; gap: 0.85rem; padding: 0 0 1.35rem 0; }
+.track-step:last-child { padding-bottom: 0; }
+.track-step::before {
+  content: ""; position: absolute; left: 9px; top: 22px; bottom: -2px; width: 3px;
+  border-radius: 999px; background: rgba(9, 46, 43, 0.14);
+}
+.track-step:last-child::before { display: none; }
+.track-step.done::before { background: #1d9e75; }
+.track-dot {
+  position: relative; z-index: 1; flex: none; width: 21px; height: 21px; border-radius: 50%;
+  background: #fff; border: 3px solid rgba(9, 46, 43, 0.25);
+}
+.track-step.done .track-dot { background: #1d9e75; border-color: #1d9e75; }
+.track-step.current .track-dot {
+  background: #1d9e75; border-color: #1d9e75;
+  box-shadow: 0 0 0 6px rgba(29, 158, 117, 0.22);
+}
+.track-label { text-transform: capitalize; font-size: 0.95rem; opacity: 0.55; }
+.track-step.done .track-label { opacity: 0.85; }
+.track-step.current .track-label { opacity: 1; font-weight: 700; }
+[data-theme="dark"] .track-step::before { background: rgba(255, 255, 255, 0.16); }
+[data-theme="dark"] .track-dot { background: #181818; border-color: rgba(255, 255, 255, 0.35); }
+[data-theme="dark"] .track-step.done .track-dot,
+[data-theme="dark"] .track-step.current .track-dot { background: #1d9e75; border-color: #1d9e75; }

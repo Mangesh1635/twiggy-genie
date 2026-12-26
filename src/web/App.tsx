@@ -641,6 +641,20 @@ export default function App() {
                 {o.items.map((i) => (
                   <p key={i.dish_id} className="split"><span>{i.quantity} × {i.name}</span><span>₹{i.price * i.quantity}</span></p>
                 ))}
+                {o.status !== "CANCELLED" && (
+                  <ol className="track" aria-label={`Order status: ${o.status.replaceAll("_", " ").toLowerCase()}`}>
+                    {["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"].map((step, idx, steps) => {
+                      const current = steps.indexOf(o.status);
+                      const state = idx < current ? "done" : idx === current ? "current" : "todo";
+                      return (
+                        <li key={step} className={`track-step ${state}`}>
+                          <span className="track-dot" aria-hidden />
+                          <span className="track-label">{step.replaceAll("_", " ").toLowerCase()}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
                 <div className="split order-footer">
                   <strong>Total ₹{o.total}</strong>
                   {(o.status === "PLACED" || o.status === "ACCEPTED") &&
