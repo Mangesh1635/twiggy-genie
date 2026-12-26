@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Sparkle, PaperPlaneRight, ShoppingCart, Moon, Sun, Star, Clock,
-  ShieldCheck, Wrench, CheckCircle, House, Receipt, ArrowLeft, Plus, Minus, Microphone, SpeakerHigh, UserCircle,
+  ArrowLeft, ArrowRight, ArrowUpRight, CaretDown, CheckCircle, Clock, CookingPot,
+  EnvelopeSimple, Eye, EyeSlash, ForkKnife, House, Info, LockKey, MagnifyingGlass,
+  MapPin, Microphone, Minus, Moon, PaperPlaneRight, Pepper, Plus, Receipt, ShieldCheck,
+  ShoppingCart, SignOut, Sparkle, SpeakerHigh, Sun, Trash, User, UserCircle,
+  WarningCircle, Wrench, X,
 } from "@phosphor-icons/react";
+import {
+  Brand, CITIES, EmptyState, Feast, FoodFilters, Preferences, Rating, Rays, WelcomePanel,
+  dietLabel, type DietFilter,
+} from "./FoodUI";
 
 /**
  * Twiggy Genie web app. Page flow:
@@ -20,7 +27,6 @@ interface Order { order_id: string; restaurant_name: string; items: { dish_id: s
 interface Msg { role: "user" | "assistant"; content: string; tools?: string[] }
 interface Profile { profile?: { diet: string; allergens: string[]; city: string; budget: number } }
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const CUISINES = ["All", "North Indian", "South Indian", "Chinese", "Biryani", "Street Food", "Healthy", "Seafood", "Desserts"];
 const CITY_COORDS: Record<string, [number, number]> = {
   Bengaluru: [12.97, 77.59], Mumbai: [19.08, 72.88], Delhi: [28.61, 77.21],
@@ -52,14 +58,6 @@ const CUISINE_IMAGE: Record<string, string> = {
   Desserts: "/images/desserts.jpg",
 };
 
-function Tile({ name, cuisine, tall }: { name: string; cuisine?: string; tall?: boolean }) {
-  const src = (cuisine && CUISINE_IMAGE[cuisine]) || "/images/north-indian.jpg";
-  return (
-    <img src={src} alt={`${cuisine ?? "Food"} at ${name}`} loading="lazy"
-      className={`${tall ? "h-40" : "h-28"} w-full rounded-2xl object-cover`} />
-  );
-}
-
 export default function App() {
   const [dark, setDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem("genie_token"));
@@ -72,7 +70,7 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [city, setCityState] = useState<string | null>(() => localStorage.getItem("genie_city"));
   const [cuisine, setCuisine] = useState("All");
-  const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg" | "jain">("all");
+  const [dietFilter, setDietFilter] = useState<DietFilter>("all");
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState<{ confirmation_id: string; total: number; over_budget: boolean; requires_high_value_ack: boolean } | null>(null);
@@ -95,9 +93,20 @@ export default function App() {
   const [suDiet, setSuDiet] = useState("veg");
   const [suBudget, setSuBudget] = useState(500);
   const [suAllergens, setSuAllergens] = useState<string[]>([]);
+  const [signup, setSignup] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [authPending, setAuthPending] = useState<"login" | "signup" | "demo" | null>(null);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [restaurantsLoading, setRestaurantsLoading] = useState(false);
   const [authError, setAuthError] = useState("");
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; }, [dark]);
+  useEffect(() => { window.scrollTo(0, 0); }, [page, token, signup]);
+  useEffect(() => {
+    if (!notice || !/added to cart\.|^Cart cleared\.|^Order placed\.|^Profile saved\./.test(notice)) return;
+    const timer = window.setTimeout(() => setNotice(""), 4200);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const [weatherTip, setWeatherTip] = useState<string | null>(null);
   useEffect(() => {
     const city = profile?.profile?.city;
@@ -135,9 +144,14 @@ export default function App() {
     const q = new URLSearchParams({ city, limit: "24" });
     if (cuisine !== "All") q.set("cuisine", cuisine);
     if (search.trim()) q.set("query", search.trim());
-    const { data } = await api(`/api/restaurants?${q}`);
-    // Ignore stale responses: a slow earlier-city load must not overwrite.
-    if (data.restaurants && cityRef.current === requestedCity) setRestaurants(data.restaurants);
+    setRestaurantsLoading(true);
+    try {
+      const { data } = await api(`/api/restaurants?${q}`);
+      // Ignore stale responses: a slow earlier-city load must not overwrite.
+      if (data.restaurants && cityRef.current === requestedCity) setRestaurants(data.restaurants);
+    } finally {
+      if (cityRef.current === requestedCity) setRestaurantsLoading(false);
+    }
   }
   async function loadCart() { const { data } = await api("/api/cart"); if (data.items) setCart(data); }
   async function loadOrders() { const { data } = await api("/api/orders"); if (data.orders) setOrders(data.orders); }
@@ -212,8 +226,13 @@ export default function App() {
 
   async function openRestaurant(r: Restaurant) {
     setSelected(r); setPage("restaurant"); setMenu([]);
-    const { data } = await api(`/api/restaurants/${r.id}/menu`);
-    if (data.dishes) setMenu(data.dishes);
+    setMenuLoading(true);
+    try {
+      const { data } = await api(`/api/restaurants/${r.id}/menu`);
+      if (data.dishes) setMenu(data.dishes);
+    } finally {
+      setMenuLoading(false);
+    }
   }
 
   async function addToCart(dish: Dish) {
@@ -289,322 +308,409 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
+  const themeSwitch = (
+    <button className="icon-button theme-switch" aria-label="Toggle theme"
+      title={dark ? "Use light mode" : "Use dark mode"} onClick={() => setDark(!dark)}>
+      {dark ? <Sun size={21} /> : <Moon size={21} />}
+    </button>
+  );
+  const preferences = (
+    <Preferences city={suCity} diet={suDiet} budget={suBudget} allergens={suAllergens}
+      onCity={setSuCity} onDiet={setSuDiet} onBudget={setSuBudget} onAllergens={setSuAllergens} />
+  );
+
+  async function submitAuth(mode: "login" | "signup" | "demo") {
+    if (authPending) return;
+    setAuthPending(mode);
+    try {
+      await auth(mode);
+    } catch {
+      setAuthError("Couldn’t connect. Check your connection and try again.");
+    } finally {
+      setAuthPending(null);
+    }
+  }
+
   if (!token) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6">
-        <p className="flex items-center gap-2 text-sm font-semibold text-teal-deep"><Sparkle size={18} weight="fill" /> Twiggy Genie</p>
-        <h1 className="text-4xl font-semibold leading-tight">Order food by talking. Genie keeps it safe.</h1>
-        <p className="text-base leading-6 opacity-80">Browse menus yourself or let Genie build the cart. Your diet and allergens are enforced in code either way, here and over MCP.</p>
-        <div className="flex flex-col gap-3">
-          <input aria-label="Name" placeholder="Name (for sign up)" value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border border-black/15 bg-transparent px-4 py-3" />
-          <input aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border border-black/15 bg-transparent px-4 py-3" />
-          <input aria-label="Password" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl border border-black/15 bg-transparent px-4 py-3" />
-          <div className="rounded-2xl border border-black/10 p-4">
-            <p className="pb-3 text-sm font-semibold">New here? Set your food profile</p>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm">City
-                <select aria-label="City" value={suCity} onChange={(e) => setSuCity(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
-                  {Object.keys(CITY_COORDS).map((c) => <option key={c}>{c}</option>)}
-                </select>
+      <main className={signup ? "auth-page signing-up" : "auth-page"}>
+        <WelcomePanel />
+        {themeSwitch}
+        <section className="auth-side">
+          <div className="auth-box">
+            <h1 className="display">{signup ? "Create account" : "Welcome back"}<Rays /></h1>
+            <p className="subtitle">{signup ? "Set your food preferences to get started." : "Log in to find your next favourite meal."}</p>
+            <form className="auth-form" noValidate onSubmit={(e) => { e.preventDefault(); submitAuth(signup ? "signup" : "login"); }}>
+              {signup && (
+                <label>Name
+                  <span className="field">
+                    <User size={20} />
+                    <input aria-label="Name" autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+                  </span>
+                </label>
+              )}
+              <label>Email address
+                <span className="field">
+                  <EnvelopeSimple size={21} />
+                  <input aria-label="Email" type="email" autoComplete="email" placeholder="you@example.com"
+                    value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </span>
               </label>
-              <label className="text-sm">Food type
-                <select aria-label="Food type" value={suDiet} onChange={(e) => setSuDiet(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
-                  <option value="veg">Vegetarian</option>
-                  <option value="jain">Jain</option>
-                  <option value="eggetarian">Eggetarian</option>
-                  <option value="nonveg">Non-vegetarian</option>
-                </select>
+              <label>Password
+                <span className="field">
+                  <LockKey size={21} />
+                  <input aria-label="Password" type={showPassword ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"}
+                    placeholder={signup ? "Create a password" : "Enter your password"} value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  <button type="button" className="icon-button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>
+                    {showPassword ? <EyeSlash size={20} /> : <Eye size={20} />}
+                  </button>
+                </span>
               </label>
-              <label className="text-sm">Budget per order (₹)
-                <input aria-label="Budget" type="number" min={100} step={50} value={suBudget} onChange={(e) => setSuBudget(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2" />
-              </label>
-            </div>
-            <p className="pt-3 text-sm">Allergies</p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {["peanut", "dairy", "gluten", "soy", "egg", "tree_nut", "shellfish"].map((a) => (
-                <button key={a} type="button" aria-pressed={suAllergens.includes(a)}
-                  onClick={() => setSuAllergens(suAllergens.includes(a) ? suAllergens.filter((x) => x !== a) : [...suAllergens, a])}
-                  className={`rounded-full px-3 py-1.5 text-sm transition ${suAllergens.includes(a) ? "bg-teal-deep text-white" : "border border-black/15"}`}>
-                  {a.replace("_", " ")}
+              {signup && preferences}
+              {authError && <p role="alert" className="warning"><WarningCircle size={18} />{authError}</p>}
+              <button className="btn primary" disabled={!!authPending}>
+                {signup ? (authPending === "signup" ? "Creating account…" : "Create account") : (authPending === "login" ? "Logging in…" : "Log in")}
+                <ArrowRight size={20} weight="bold" />
+              </button>
+            </form>
+            {!signup && (
+              <div className="demo">
+                <div className="divider">or</div>
+                <button type="button" onClick={() => submitAuth("demo")} disabled={!!authPending} className="btn mango">
+                  <Sparkle size={19} weight="fill" />{authPending === "demo" ? "Opening demo…" : "Try the demo profile"}
                 </button>
-              ))}
-            </div>
+                <p>Vegetarian · No peanuts · Bengaluru · ₹500 budget</p>
+              </div>
+            )}
+            <p className="auth-switch">
+              {signup ? "Already have an account?" : "New to Twiggy Genie?"}{" "}
+              <button type="button" disabled={!!authPending} className="text-action"
+                onClick={() => { setSignup(!signup); setAuthError(""); setShowPassword(false); }}>
+                {signup ? "Log in" : "Create account"}
+              </button>
+            </p>
           </div>
-          {authError && <p role="alert" className="text-sm text-red-700">{authError}</p>}
-          <button onClick={() => auth("login")} className="rounded-full bg-teal-deep px-6 py-3 font-semibold text-white transition hover:opacity-90">Log in</button>
-          <button onClick={() => auth("signup")} className="rounded-full bg-mint px-6 py-3 font-semibold text-ink transition hover:opacity-90">Create account</button>
-          <button onClick={() => auth("demo")} className="rounded-full bg-mango px-6 py-3 font-semibold text-ink transition hover:opacity-90">Try the demo profile</button>
-          <p className="text-sm opacity-70">Demo profile: vegetarian, peanut allergy, Bengaluru, budget ₹500.</p>
-        </div>
+        </section>
       </main>
     );
   }
 
   const cartCount = cart?.items.reduce((a, i) => a + i.quantity, 0) ?? 0;
   const nav: { id: Page; label: string; icon: React.ReactNode }[] = [
-    { id: "home", label: "Home", icon: <House size={18} /> },
-    { id: "genie", label: "Genie", icon: <Sparkle size={18} /> },
-    { id: "cart", label: `Cart${cartCount ? ` (${cartCount})` : ""}`, icon: <ShoppingCart size={18} /> },
-    { id: "orders", label: "Orders", icon: <Receipt size={18} /> },
-    { id: "profile", label: "Profile", icon: <UserCircle size={18} /> },
+    { id: "home", label: "Home", icon: <House /> },
+    { id: "genie", label: "Genie", icon: <Sparkle /> },
+    { id: "cart", label: "Cart", icon: <ShoppingCart /> },
+    { id: "orders", label: "Orders", icon: <Receipt /> },
+    { id: "profile", label: "Profile", icon: <UserCircle /> },
   ];
   const visibleMenu = menu.filter((d) =>
     dietFilter === "all" ? true
     : dietFilter === "veg" ? d.veg_type === "veg"
     : dietFilter === "nonveg" ? d.veg_type !== "veg"
     : d.jain_friendly);
+  const foodFilters = <FoodFilters value={dietFilter} onChange={setDietFilter} />;
+  const browse = () => setPage("home");
+  const prefs = profile?.profile;
+  const profileSummary = prefs && (
+    <button className="profile-summary" onClick={() => setPage("profile")} title="Edit food preferences">
+      <ShieldCheck size={18} weight="fill" />
+      <span>{dietLabel(prefs.diet)} · ₹{prefs.budget} budget
+        {prefs.allergens.length > 0 && ` · Avoids ${prefs.allergens.join(", ").replaceAll("_", " ")}`}
+      </span>
+    </button>
+  );
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-5">
-        <p className="flex items-center gap-2 text-lg font-semibold text-teal-deep"><Sparkle size={22} weight="fill" /> Twiggy Genie</p>
-        <nav className="flex flex-wrap items-center gap-2" aria-label="Main">
-          {nav.map((n) => (
-            <button key={n.id} onClick={() => setPage(n.id)}
-              className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition ${page === n.id || (page === "restaurant" && n.id === "home") ? "bg-teal-deep text-white" : "bg-black/5 hover:bg-mint/60 dark:bg-white/10"}`}>
-              {n.icon}{n.label}
-            </button>
-          ))}
-          {profile?.profile && (
-            <span className="flex items-center gap-1 rounded-full bg-mint px-3 py-1.5 text-sm font-medium text-ink">
-              <ShieldCheck size={16} /> {profile.profile.diet} · ₹{profile.profile.budget}
-              {profile.profile.allergens.length > 0 && ` · no ${profile.profile.allergens.join(", ")}`}
-            </span>
+    <div className="app">
+      <header className="app-header">
+        <div className="wrap toolbar">
+          <button className="logo-link" onClick={browse} aria-label="Twiggy Genie home"><Brand /></button>
+          {page === "home" && (
+            <label className="city-picker">
+              <MapPin weight="fill" size={19} />
+              <select aria-label="City" value={city ?? ""} onChange={(e) => setCity(e.target.value)}>
+                {!city && <option disabled value="">City</option>}
+                {CITIES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+              <CaretDown weight="bold" size={14} />
+            </label>
           )}
-          <button aria-label="Toggle theme" onClick={() => setDark(!dark)} className="rounded-full p-2 transition hover:bg-black/5">{dark ? <Sun size={20} /> : <Moon size={20} />}</button>
-          <button onClick={() => { localStorage.removeItem("genie_token"); localStorage.removeItem("genie_city"); cityRef.current = null; setCityState(null); setToken(null); }} className="text-sm font-medium opacity-70 hover:opacity-100">Log out</button>
-        </nav>
+          <nav aria-label="Main">
+            {nav.map((n) => (
+              <button key={n.id} onClick={() => setPage(n.id)}
+                aria-current={page === n.id || (page === "restaurant" && n.id === "home") ? "page" : undefined}>
+                {n.icon}{n.label}
+                {n.id === "cart" && cartCount > 0 && <span className="counter">{cartCount}</span>}
+              </button>
+            ))}
+          </nav>
+          <div className="utilities">
+            {themeSwitch}
+            <button className="icon-button" aria-label="Log out" title="Log out" onClick={() => {
+              localStorage.removeItem("genie_token"); localStorage.removeItem("genie_city");
+              cityRef.current = null; setCityState(null); setToken(null);
+              setSignup(false); setShowPassword(false); setPassword(""); setNotice("");
+            }}><SignOut size={21} /></button>
+          </div>
+        </div>
       </header>
-      {notice && <p role="status" className="mb-4 rounded-2xl bg-mango/70 px-4 py-3 font-medium text-ink">{notice}</p>}
 
-      {page === "home" && (
-        <section aria-label="Restaurants">
-          <h1 className="text-3xl font-semibold">What are you craving?</h1>
-          <div className="flex flex-wrap gap-2 py-4">
-            <select aria-label="City" value={city ?? ""} onChange={(e) => setCity(e.target.value)} className="rounded-full border border-black/15 bg-transparent px-4 py-2">
-              {CITIES.map((c) => <option key={c}>{c}</option>)}
-            </select>
-            <select aria-label="Cuisine" value={cuisine} onChange={(e) => setCuisine(e.target.value)} className="rounded-full border border-black/15 bg-transparent px-4 py-2">
-              {CUISINES.map((c) => <option key={c}>{c}</option>)}
-            </select>
-            {(["all", "veg", "nonveg", "jain"] as const).map((d) => (
-              <button key={d} onClick={() => setDietFilter(d)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${dietFilter === d ? "bg-teal-deep text-white" : "bg-black/5 hover:bg-mint/60 dark:bg-white/10"}`}>
-                {d === "all" ? "All food" : d === "nonveg" ? "Non veg" : d}
-              </button>
-            ))}
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); loadRestaurants(); }}>
-              <input aria-label="Search dishes" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search a dish, like paneer" className="rounded-full border border-black/15 bg-transparent px-4 py-2" />
-              <button className="rounded-full bg-mango px-4 py-2 font-semibold text-ink">Search</button>
-            </form>
+      <main className="wrap content">
+        {notice && (
+          <div role="status" className="notice">
+            <Info size={20} /><span>{notice}</span>
+            <button className="icon-button" aria-label="Dismiss notice" onClick={() => setNotice("")}><X size={17} /></button>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {restaurants.length === 0 && <p className="opacity-70">No open restaurants match. Try another city or cuisine.</p>}
-            {restaurants.map((r) => {
-              const from = r.matching_dishes?.length ? Math.min(...r.matching_dishes.map((d) => d.price)) : null;
-              return (
-                <article key={r.id} className="rounded-3xl bg-white/70 p-3 shadow-sm dark:bg-[#181818]">
-                  <button onClick={() => openRestaurant(r)} className="block w-full text-left">
-                    <Tile name={r.name} cuisine={r.cuisine} />
-                    <p className="pt-3 font-semibold">{r.name}</p>
-                    <p className="flex flex-wrap gap-3 pt-1 text-sm opacity-80">
-                      <span>{r.cuisine}</span>
-                      <span className="flex items-center gap-1"><Star size={14} weight="fill" />{r.rating}</span>
-                      <span className="flex items-center gap-1"><Clock size={14} />{r.eta_minutes} min · {r.distance_km} km</span>
-                    </p>
-                    <p className="pt-1 text-sm">{from ? `Dishes from ₹${from}` : "See the menu"}{r.matching_dishes?.[0] ? ` · Try ${r.matching_dishes[0].name}` : ""}</p>
+        )}
+
+        {page === "home" && (
+          <section aria-label="Restaurants">
+            <div className="search-banner evergreen">
+              <div className="search-copy">
+                <h1 className="display">What are you <em>craving?</em></h1>
+                <form className="search-bar" role="search" onSubmit={(e) => { e.preventDefault(); loadRestaurants(); }}>
+                  <MagnifyingGlass size={22} />
+                  <input type="search" aria-label="Search dishes" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search for a dish or restaurant" />
+                  <button className="btn mango" aria-label="Search">Search</button>
+                </form>
+                <div className="search-links">
+                  <button className="ask-genie" onClick={() => setPage("genie")}>
+                    <Sparkle weight="fill" size={18} />Ask Genie for ideas <ArrowRight size={17} weight="bold" />
                   </button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {page === "restaurant" && selected && (
-        <section aria-label="Restaurant menu">
-          <button onClick={() => setPage("home")} className="mb-4 flex items-center gap-1 font-medium text-teal-deep"><ArrowLeft size={18} /> All restaurants</button>
-          <Tile name={selected.name} cuisine={selected.cuisine} tall />
-          <h1 className="pt-4 text-3xl font-semibold">{selected.name}</h1>
-          <p className="flex flex-wrap gap-3 pt-1 opacity-80">
-            <span>{selected.cuisine}</span>
-            <span className="flex items-center gap-1"><Star size={14} weight="fill" />{selected.rating}</span>
-            <span className="flex items-center gap-1"><Clock size={14} />{selected.eta_minutes} min · {selected.distance_km} km</span>
-          </p>
-          <div className="flex flex-wrap gap-2 py-4">
-            {(["all", "veg", "nonveg", "jain"] as const).map((d) => (
-              <button key={d} onClick={() => setDietFilter(d)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${dietFilter === d ? "bg-teal-deep text-white" : "bg-black/5 hover:bg-mint/60 dark:bg-white/10"}`}>
-                {d === "all" ? "All food" : d === "nonveg" ? "Non veg" : d}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleMenu.length === 0 && <p className="opacity-70">Loading menu, or nothing matches this filter.</p>}
-            {visibleMenu.map((d) => (
-              <article key={d.id} className="rounded-3xl bg-white/70 p-3 shadow-sm dark:bg-[#181818]">
-                <Tile name={d.name} cuisine={selected.cuisine} />
-                <p className="pt-3 font-semibold">{d.name}</p>
-                <p className="pt-1 text-sm opacity-80">
-                  {d.veg_type}{d.jain_friendly ? " · Jain friendly" : ""} · spice {d.spice_level}/5 · {d.prep_minutes} min · ★ {d.rating}
-                </p>
-                {d.allergens.length > 0 && <p className="pt-1 text-sm opacity-70">Contains {d.allergens.join(", ")}</p>}
-                <div className="flex items-center justify-between pt-3">
-                  <span className="font-semibold">₹{d.price}</span>
-                  {d.safe_for_user
-                    ? <button onClick={() => addToCart(d)} className="flex items-center gap-1 rounded-full bg-teal-deep px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"><Plus size={16} /> Add to cart</button>
-                    : <span className="rounded-full bg-red-100 px-3 py-2 text-sm font-medium text-red-800">Blocked for you</span>}
+                  {profileSummary}
                 </div>
-                {!d.safe_for_user && d.blocked_reason && <p className="pt-1 text-sm text-red-700">{d.blocked_reason}</p>}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {page === "cart" && (
-        <section aria-label="Cart" className="mx-auto max-w-2xl rounded-3xl bg-white/70 p-6 shadow-sm dark:bg-[#181818]">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold"><ShoppingCart size={24} /> Your cart</h1>
-          {!cart || cart.items.length === 0 ? (
-            <div className="pt-4">
-              <p className="opacity-70">Nothing here yet.</p>
-              <button onClick={() => setPage("home")} className="mt-3 rounded-full bg-teal-deep px-5 py-2.5 font-semibold text-white">Browse restaurants</button>
+              </div>
+              <Feast />
             </div>
-          ) : (
-            <div className="pt-4">
-              {cart.items.map((i) => (
-                <div key={i.dish_id} className="flex items-center justify-between py-2">
-                  <span>{i.name} · ₹{i.price}</span>
-                  <span className="flex items-center gap-2">
-                    <button aria-label={`Remove one ${i.name}`} onClick={() => setQty(i, i.quantity - 1)} className="rounded-full bg-black/5 p-1.5 dark:bg-white/10"><Minus size={14} /></button>
-                    <span className="w-6 text-center font-semibold">{i.quantity}</span>
-                    <button aria-label={`Add one ${i.name}`} onClick={() => setQty(i, i.quantity + 1)} className="rounded-full bg-black/5 p-1.5 dark:bg-white/10"><Plus size={14} /></button>
-                    <span className="w-16 text-right font-semibold">₹{i.line_total}</span>
-                  </span>
-                </div>
-              ))}
-              <p className="flex justify-between border-t border-black/10 pt-3 text-lg font-semibold"><span>Total</span><span>₹{cart.total}</span></p>
-              {cart.over_budget && <p className="pt-1 font-medium text-red-700">Over your ₹{cart.budget} budget. You will be asked again before ordering.</p>}
-              <button onClick={async () => { const { data } = await api("/api/cart", { method: "DELETE" }); setCart(data); setPreview(null); setNotice("Cart cleared."); }}
-                className="mt-3 rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700">Clear cart</button>
-              {!preview
-                ? <button onClick={doPreview} className="mt-4 w-full rounded-full bg-teal-deep px-6 py-3 font-semibold text-white transition hover:opacity-90">Preview order</button>
-                : (
-                  <div className="mt-4 rounded-2xl bg-mint/60 p-4 text-ink dark:bg-[#272727] dark:text-white">
-                    <p className="font-semibold">Confirm this order · ₹{preview.total}</p>
-                    {preview.over_budget && <p className="pt-1 text-red-700">This is over your budget.</p>}
-                    {preview.requires_high_value_ack && <p className="pt-1 text-red-700">This is above ₹2000.</p>}
-                    <button onClick={placeOrder} className="mt-3 w-full rounded-full bg-mango px-6 py-3 font-semibold text-ink transition hover:opacity-90">Place order · ₹{preview.total}</button>
-                  </div>
-                )}
-            </div>
-          )}
-        </section>
-      )}
-
-      {page === "orders" && (
-        <section aria-label="Orders" className="mx-auto max-w-2xl">
-          <h1 className="text-2xl font-semibold">Your orders</h1>
-          <div className="flex flex-col gap-4 pt-4">
-            {orders.length === 0 && <p className="opacity-70">No orders yet. Your placed orders and live status will show here.</p>}
-            {orders.map((o) => (
-              <article key={o.order_id} className="rounded-3xl bg-white/70 p-5 shadow-sm dark:bg-[#181818]">
-                <p className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">{o.restaurant_name}</span>
-                  <span className="flex items-center gap-1 rounded-full bg-mango/70 px-3 py-1 text-sm font-semibold text-ink">
-                    <CheckCircle size={16} weight="fill" /> {o.status.replaceAll("_", " ")}
-                  </span>
-                </p>
-                {o.items.map((i) => <p key={i.dish_id} className="pt-1 text-sm">{i.quantity} × {i.name} · ₹{i.price * i.quantity}</p>)}
-                <p className="pt-2 text-sm opacity-80">Total ₹{o.total} · ETA {o.eta_minutes} min · placed {new Date(o.placed_at).toLocaleTimeString()}</p>
-                {(o.status === "PLACED" || o.status === "ACCEPTED") && (
-                  <button onClick={() => cancelOrder(o.order_id)} className="mt-3 rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700">Cancel order</button>
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {page === "profile" && (
-        <section aria-label="Edit profile" className="mx-auto max-w-xl">
-          <h1 className="text-2xl font-semibold">Your food profile</h1>
-          <p className="pt-2 text-sm opacity-80">Genie and the guardrails use this on every order, here and over MCP. Changing it re-checks your cart at preview.</p>
-          <div className="mt-4 rounded-3xl bg-white/70 p-5 shadow-sm dark:bg-[#181818]">
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm">City
-                <select aria-label="City" value={suCity} onChange={(e) => setSuCity(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
-                  {Object.keys(CITY_COORDS).map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </label>
-              <label className="text-sm">Food type
-                <select aria-label="Food type" value={suDiet} onChange={(e) => setSuDiet(e.target.value)} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2">
-                  <option value="veg">Vegetarian</option>
-                  <option value="jain">Jain</option>
-                  <option value="eggetarian">Eggetarian</option>
-                  <option value="nonveg">Non-vegetarian</option>
-                </select>
-              </label>
-              <label className="text-sm">Budget per order (₹)
-                <input aria-label="Budget" type="number" min={100} step={50} value={suBudget} onChange={(e) => setSuBudget(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-black/15 bg-transparent px-3 py-2" />
-              </label>
-            </div>
-            <p className="pt-4 text-sm">Allergies</p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {["peanut", "dairy", "gluten", "soy", "egg", "tree_nut", "shellfish"].map((a) => (
-                <button key={a} type="button" aria-pressed={suAllergens.includes(a)}
-                  onClick={() => setSuAllergens(suAllergens.includes(a) ? suAllergens.filter((x) => x !== a) : [...suAllergens, a])}
-                  className={`rounded-full px-3 py-1.5 text-sm transition ${suAllergens.includes(a) ? "bg-teal-deep text-white" : "border border-black/15"}`}>
-                  {a.replace("_", " ")}
+            <div className="cuisine-row" role="group" aria-label="Cuisine">
+              {CUISINES.map((c) => (
+                <button className="cuisine" key={c} aria-pressed={cuisine === c} onClick={() => setCuisine(c)}>
+                  <span>{c === "All" ? <ForkKnife size={33} weight="duotone" /> : <img src={CUISINE_IMAGE[c]} alt="" />}</span>
+                  {c === "All" ? "All cuisines" : c}
                 </button>
               ))}
             </div>
-            <button onClick={saveProfile} className="mt-5 rounded-full bg-teal-deep px-6 py-3 font-semibold text-white transition hover:opacity-90">Save profile</button>
-          </div>
-        </section>
-      )}
+            <div className="section-row">
+              <h2 className="display">{cuisine !== "All" ? cuisine : "Restaurants"}{city && ` in ${city}`}</h2>
+              {foodFilters}
+            </div>
+            {dietFilter !== "all" && <p className="filter-hint">Menus will open with the selected food filter.</p>}
+            <div className="restaurants" aria-busy={restaurantsLoading}>
+              {restaurantsLoading && !restaurants.length
+                ? [1, 2, 3].map((n) => <div key={n} aria-hidden="true" className="skeleton" />)
+                : !restaurants.length && <EmptyState icon={<MagnifyingGlass />} title="No matches yet">Try another dish, city or cuisine.</EmptyState>}
+              {restaurants.map((r) => {
+                const from = r.matching_dishes?.length ? Math.min(...r.matching_dishes.map((d) => d.price)) : null;
+                return (
+                  <article key={r.id} className="surface restaurant">
+                    <button onClick={() => openRestaurant(r)}>
+                      <span className="restaurant-photo">
+                        <img src={CUISINE_IMAGE[r.cuisine] ?? CUISINE_IMAGE["North Indian"]} alt="" loading="lazy" />
+                        <Rating value={r.rating} />
+                      </span>
+                      <span className="restaurant-info">
+                        <span className="split"><strong>{r.name}</strong><ArrowUpRight size={20} /></span>
+                        <span className="detail-line">
+                          <span>{r.cuisine}</span><span><Clock size={16} />{r.eta_minutes} min</span><span>{r.distance_km} km</span>
+                        </span>
+                        <span className="from">
+                          {from != null ? `From ₹${from}` : "See the menu"}
+                          {r.matching_dishes?.[0] && <span> · Try {r.matching_dishes[0].name}</span>}
+                        </span>
+                      </span>
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-      {page === "genie" && (
-        <section aria-label="Genie chat" className="mx-auto flex min-h-[75vh] max-w-3xl flex-col rounded-3xl bg-white/70 p-4 shadow-sm dark:bg-[#181818] sm:p-6">
-          <h1 className="flex items-center gap-2 pb-4 font-semibold text-teal-deep"><Sparkle size={20} weight="fill" /> Order with Genie</h1>
-          <div ref={scrollRef} className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1" aria-live="polite">
-            {messages.map((m, i) => (
-              <div key={i} className={m.role === "user" ? "self-end" : "self-start"}>
-                {m.tools && m.tools.length > 0 && (
-                  <p className="mb-1 flex flex-wrap gap-1 text-xs opacity-70">
-                    {m.tools.map((t, j) => <span key={j} className="flex items-center gap-1 rounded-full bg-black/5 px-2 py-0.5 dark:bg-white/10"><Wrench size={12} />{t}</span>)}
-                  </p>
-                )}
-                <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 leading-6 ${m.role === "user" ? "ml-auto bg-teal-deep text-white" : "bg-mint/60 text-ink dark:bg-[#272727] dark:text-white"}`}>
-                  {m.content.replaceAll("**", "") || (busy ? "Genie is thinking…" : "")}
+        {page === "restaurant" && selected && (
+          <section aria-label="Restaurant menu">
+            <button className="back" onClick={browse}><ArrowLeft size={18} />All restaurants</button>
+            <div className="menu-banner evergreen">
+              <img src={CUISINE_IMAGE[selected.cuisine] ?? CUISINE_IMAGE["North Indian"]} alt="" />
+              <div>
+                <p>{selected.cuisine}</p>
+                <h1 className="display">{selected.name}</h1>
+                <div className="detail-line">
+                  <Rating value={selected.rating} />
+                  <span><Clock size={17} />{selected.eta_minutes} min</span>
+                  <span><MapPin size={17} />{selected.distance_km} km</span>
                 </div>
               </div>
+            </div>
+            <div className="section-row">
+              <h2 className="display">Menu</h2>
+              {foodFilters}
+            </div>
+            <div className="menu-grid" aria-busy={menuLoading}>
+              {menuLoading ? [1, 2, 3, 4].map((n) => <div key={n} aria-hidden="true" className="skeleton" />)
+                : !visibleMenu.length && <EmptyState icon={<CookingPot />} title="No dishes here">Try a different food filter or restaurant.</EmptyState>}
+              {visibleMenu.map((d) => (
+                <article key={d.id} className="surface dish">
+                  <div className="split">
+                    <h3><span className={`diet-symbol ${d.veg_type}`} />{d.name}</h3>
+                    <strong>₹{d.price}</strong>
+                  </div>
+                  <div className="detail-line">
+                    <span className="capitalize">{dietLabel(d.veg_type)}{d.jain_friendly && " · Jain friendly"}</span>
+                    <span><Pepper size={17} />Spice {d.spice_level}/5</span>
+                    <span><Clock size={16} />{d.prep_minutes} min</span>
+                  </div>
+                  {d.allergens.length > 0 && <p>Contains {d.allergens.join(", ").replaceAll("_", " ")}</p>}
+                  <div className="split dish-footer">
+                    <Rating value={d.rating} />
+                    {d.safe_for_user
+                      ? <button onClick={() => addToCart(d)} className="btn primary small"><Plus size={16} weight="bold" /> Add to cart</button>
+                      : <span className="blocked"><ShieldCheck size={18} weight="fill" />Blocked for you</span>}
+                  </div>
+                  {!d.safe_for_user && d.blocked_reason && <p className="error">{d.blocked_reason}</p>}
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {page === "cart" && (
+          <section aria-label="Cart" className="cart-page">
+            <h1 className="display page-title">Your cart</h1>
+            {!cart || !cart.items.length ? (
+              <EmptyState icon={<ShoppingCart />} title="Your cart is empty" onBrowse={browse}>Find a dish you love or ask Genie for ideas.</EmptyState>
+            ) : (
+              <div className="cart-layout">
+                <div className="surface cart-items">
+                  <div className="split">
+                    <h2>{cartCount} {cartCount === 1 ? "item" : "items"}</h2>
+                    <button className="danger-link" onClick={async () => {
+                      const { data } = await api("/api/cart", { method: "DELETE" });
+                      setCart(data); setPreview(null); setNotice("Cart cleared.");
+                    }}><Trash size={17} />Clear cart</button>
+                  </div>
+                  {cart.items.map((i) => (
+                    <div key={i.dish_id} className="cart-row">
+                      <div><h3>{i.name}</h3><p className="muted">₹{i.price} each</p></div>
+                      <div className="stepper">
+                        <button aria-label={`Remove one ${i.name}`} onClick={() => setQty(i, i.quantity - 1)}><Minus size={15} weight="bold" /></button>
+                        <strong>{i.quantity}</strong>
+                        <button aria-label={`Add one ${i.name}`} onClick={() => setQty(i, i.quantity + 1)}><Plus size={15} weight="bold" /></button>
+                      </div>
+                      <strong>₹{i.line_total}</strong>
+                    </div>
+                  ))}
+                </div>
+                <aside className="surface summary">
+                  <h2>Order summary</h2>
+                  {profileSummary}
+                  <div className="split total"><span>Total</span><span>₹{cart.total}</span></div>
+                  {cart.over_budget && !preview && <p className="warning"><WarningCircle size={18} />Over your ₹{cart.budget} budget. Review the total before ordering.</p>}
+                  {!preview
+                    ? <button onClick={doPreview} className="btn primary">Preview order <ArrowRight /></button>
+                    : (
+                      <div className="confirm">
+                        <h3>Confirm this order · ₹{preview.total}</h3>
+                        {preview.over_budget && <p className="warning"><WarningCircle size={18} />This is over your budget.</p>}
+                        {preview.requires_high_value_ack && <p className="warning"><WarningCircle size={18} />This order is above ₹2,000.</p>}
+                        <button onClick={placeOrder} className="btn mango">Place order · ₹{preview.total}</button>
+                      </div>
+                    )}
+                </aside>
+              </div>
+            )}
+          </section>
+        )}
+
+        {page === "orders" && (
+          <section aria-label="Orders" className="narrow">
+            <h1 className="display page-title">Your orders</h1>
+            {!orders.length && <EmptyState icon={<Receipt />} title="No orders yet" onBrowse={browse}>Your orders and their live status will appear here.</EmptyState>}
+            {orders.map((o) => (
+              <article key={o.order_id} className="surface order">
+                <div className="split">
+                  <h2>{o.restaurant_name}</h2>
+                  <span className={`order-status ${o.status.toLowerCase()}`}>
+                    {o.status === "DELIVERED" ? <CheckCircle weight="fill" /> : o.status === "CANCELLED" ? <X /> : <Clock />}
+                    {o.status.replaceAll("_", " ").toLowerCase()}
+                  </span>
+                </div>
+                <p className="order-time">
+                  {new Date(o.placed_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+                  {o.status !== "CANCELLED" && o.status !== "DELIVERED" && ` · ETA ${o.eta_minutes} min`}
+                </p>
+                {o.items.map((i) => (
+                  <p key={i.dish_id} className="split"><span>{i.quantity} × {i.name}</span><span>₹{i.price * i.quantity}</span></p>
+                ))}
+                <div className="split order-footer">
+                  <strong>Total ₹{o.total}</strong>
+                  {(o.status === "PLACED" || o.status === "ACCEPTED") &&
+                    <button onClick={() => cancelOrder(o.order_id)} className="danger-link">Cancel order</button>}
+                </div>
+              </article>
             ))}
-          </div>
-          <div className="flex flex-wrap gap-2 pt-4">
-            {[timeSuggestion(), ...(weatherTip ? [`${weatherTip} Suggest something`] : []), ...SUGGESTIONS].map((s) => (
-              <button key={s} onClick={() => send(s)} disabled={busy} className="rounded-full border border-teal-deep/30 px-3 py-1.5 text-sm transition hover:bg-mint/60 disabled:opacity-50">{s}</button>
-            ))}
-          </div>
-          {pendingId && (
-            <button onClick={() => send("yes")} disabled={busy} className="mt-3 rounded-full bg-mango px-6 py-3 font-semibold text-ink transition hover:opacity-90 disabled:opacity-50">
-              Confirm order{cart ? ` · ₹${cart.total}` : ""}
-            </button>
-          )}
-          <form className="flex gap-2 pt-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-            <button type="button" aria-label={listening ? "Stop voice input" : "Speak to Genie"} onClick={toggleVoice}
-              className={`rounded-full p-3 transition ${listening ? "animate-pulse bg-red-500 text-white" : "bg-mint text-ink hover:opacity-90"}`}>
-              <Microphone size={20} weight="fill" />
-            </button>
-            <input aria-label="Message Genie" value={input} onChange={(e) => setInput(e.target.value)} placeholder={listening ? "Listening… speak now" : "Tell Genie what you want, or tap the mic…"} className="flex-1 rounded-full border border-black/15 bg-transparent px-4 py-3" />
-            <button type="button" aria-label="Toggle spoken replies" aria-pressed={speakReplies} onClick={() => setSpeakReplies(!speakReplies)}
-              className={`rounded-full p-3 transition ${speakReplies ? "bg-mango text-ink" : "bg-black/5 dark:bg-white/10"}`}>
-              <SpeakerHigh size={20} weight="fill" />
-            </button>
-            <button aria-label="Send" disabled={busy} className="rounded-full bg-teal-deep p-3 text-white transition hover:opacity-90 disabled:opacity-50"><PaperPlaneRight size={20} weight="fill" /></button>
-          </form>
-        </section>
-      )}
-    </main>
+          </section>
+        )}
+
+        {page === "profile" && (
+          <section aria-label="Edit profile" className="narrow">
+            <h1 className="display page-title">Your food profile</h1>
+            <div className="surface profile-editor">
+              <p className="profile-note"><ShieldCheck size={24} weight="fill" />Genie checks these preferences on every order. Changes apply when you preview your cart.</p>
+              {preferences}
+              <button onClick={saveProfile} className="btn primary">Save profile <CheckCircle size={20} /></button>
+            </div>
+          </section>
+        )}
+
+        {page === "genie" && (
+          <section aria-label="Genie chat" className="surface chat">
+            <div className="chat-head">
+              <img alt="" width="48" height="48" src="/genie.svg" />
+              <div>
+                <h1>Order with Genie</h1>
+                {profileSummary}
+              </div>
+              <button type="button" className="icon-button" aria-label="Toggle spoken replies" aria-pressed={speakReplies}
+                title={speakReplies ? "Mute spoken replies" : "Read replies aloud"} onClick={() => setSpeakReplies(!speakReplies)}>
+                <SpeakerHigh size={22} weight={speakReplies ? "fill" : "regular"} />
+              </button>
+            </div>
+            <div ref={scrollRef} className="messages" aria-live="polite">
+              {messages.map((m, i) => (
+                <div key={i} className={`message ${m.role}`}>
+                  {!!m.tools?.length && (
+                    <div className="tools">
+                      {m.tools.map((t, j) => <span key={j}><Wrench size={13} />{t}</span>)}
+                    </div>
+                  )}
+                  <div className="bubble">{m.content.replaceAll("**", "") || (busy ? "Genie is thinking…" : "")}</div>
+                </div>
+              ))}
+            </div>
+            <div className="chat-input">
+              <div className="suggestions" role="group" aria-label="Suggestions">
+                {[timeSuggestion(), ...(weatherTip ? [`${weatherTip} Suggest something`] : []), ...SUGGESTIONS].map((s) => (
+                  <button key={s} onClick={() => send(s)} disabled={busy}>{s}</button>
+                ))}
+              </div>
+              {pendingId && (
+                <button onClick={() => send("yes")} disabled={busy} className="btn mango">
+                  Confirm order{cart ? ` · ₹${cart.total}` : ""}
+                </button>
+              )}
+              <form className="composer" onSubmit={(e) => { e.preventDefault(); send(input); }}>
+                <button type="button" className="icon-button mic" aria-pressed={listening}
+                  aria-label={listening ? "Stop voice input" : "Speak to Genie"} onClick={toggleVoice}>
+                  <Microphone size={21} weight="fill" />
+                </button>
+                <input aria-label="Message Genie" value={input} onChange={(e) => setInput(e.target.value)}
+                  placeholder={listening ? "Listening… speak now" : "What would you like to eat?"} />
+                <button aria-label="Send" disabled={busy || !input.trim()} className="icon-button primary"><PaperPlaneRight size={21} weight="fill" /></button>
+              </form>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
