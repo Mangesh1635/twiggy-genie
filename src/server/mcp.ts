@@ -13,6 +13,7 @@ import {
   previewOrder,
   searchRestaurants,
   trackOrder,
+  clearCart,
   updateCartItem,
   viewCart,
 } from "./services/commerce.js";
@@ -76,6 +77,7 @@ export function buildMcpServer(userId: string): McpServer {
         city: z.string().max(60).optional().describe("Defaults to the user's profile city"),
         max_price: z.number().int().min(0).optional().describe("Maximum dish price in INR"),
         min_spice: z.number().int().min(0).max(5).optional(),
+        max_spice: z.number().int().min(0).max(5).optional(),
         max_eta_minutes: z.number().int().min(1).optional(),
         limit: z.number().int().min(1).max(50).optional(),
       },
@@ -87,6 +89,7 @@ export function buildMcpServer(userId: string): McpServer {
         city: args.city,
         maxPrice: args.max_price,
         minSpice: args.min_spice,
+        maxSpice: args.max_spice,
         maxEtaMinutes: args.max_eta_minutes,
         limit: args.limit,
       }),
@@ -126,6 +129,12 @@ export function buildMcpServer(userId: string): McpServer {
       },
     },
     wrap((args) => updateCartItem(userId, args.dish_id, args.quantity)),
+  );
+
+  server.registerTool(
+    "clear_cart",
+    { description: "Remove every item from the user's cart. Use only when the user asks to start over or replace the cart.", inputSchema: {} },
+    wrap(() => clearCart(userId)),
   );
 
   server.registerTool(

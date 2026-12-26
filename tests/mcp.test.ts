@@ -20,7 +20,7 @@ describe("mcp endpoint", () => {
     expect(res.status).toBe(401);
   });
 
-  it("lists the 8 contract tools plus update_cart_item", async () => {
+  it("lists the 8 contract tools plus update_cart_item and clear_cart", async () => {
     const token = signToken("user-123");
     const res = await request(createApp())
       .post("/mcp")
@@ -33,6 +33,7 @@ describe("mcp endpoint", () => {
       [
         "add_to_cart",
         "cancel_order",
+        "clear_cart",
         "get_menu",
         "place_order",
         "preview_order",

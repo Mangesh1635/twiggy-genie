@@ -4,9 +4,11 @@ import { connectDb } from "../db.js";
 import { requireAuth, type AuthedRequest } from "../lib/auth.js";
 import {
   addToCart,
+  clearCart,
   cancelOrder,
   CommerceError,
   getMenu,
+  listOrders,
   placeOrder,
   previewOrder,
   searchRestaurants,
@@ -96,6 +98,7 @@ commerceRouter.patch(
 );
 
 commerceRouter.get("/cart", handle((req) => viewCart(req.userId!)));
+commerceRouter.delete("/cart", handle((req) => clearCart(req.userId!)));
 
 commerceRouter.post("/orders/preview", handle((req) => previewOrder(req.userId!)));
 
@@ -111,6 +114,8 @@ commerceRouter.post(
     return placeOrder(req.userId!, body.confirmation_id, body.ack_high_value);
   }),
 );
+
+commerceRouter.get("/orders", handle((req) => listOrders(req.userId!)));
 
 commerceRouter.get(
   "/orders/:id",

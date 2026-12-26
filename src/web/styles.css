@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* Teal & Mango brand system (from the UI skill file, B4). */
 @theme {
@@ -15,3 +16,7 @@ body {
   color: var(--color-ink);
   background: #ffffff;
 }
+
+/* Dark mode: skill palette backgrounds only. */
+html[data-theme="dark"] body { background: #000000; color: #ffffff; }
+html[data-theme="light"] body { background: #f4fbf7; }

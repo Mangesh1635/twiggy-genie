@@ -40,9 +40,10 @@
     "dev:api": "tsx watch src/server/index.ts",
     "dev:web": "vite",
     "start": "tsx src/server/index.ts",
-    "seed": "tsx scripts/seed.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx scripts/seed.ts",
+    "eval": "tsx scripts/eval.ts"
   },
   "type": "module",
   "version": "0.1.0"

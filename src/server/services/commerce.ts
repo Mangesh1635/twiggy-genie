@@ -95,6 +95,7 @@ export interface SearchOptions {
   city?: string;
   maxPrice?: number;
   minSpice?: number;
+  maxSpice?: number;
   maxEtaMinutes?: number;
   limit?: number;
 }
@@ -115,7 +116,12 @@ export async function searchRestaurants(userId: string, opts: SearchOptions = {}
 
   const dishFilter: Record<string, unknown> = { restaurantId: { $in: [...byId.keys()] } };
   if (opts.maxPrice != null) dishFilter.price = { $lte: opts.maxPrice };
-  if (opts.minSpice != null) dishFilter.spiceLevel = { $gte: opts.minSpice };
+  if (opts.minSpice != null || opts.maxSpice != null) {
+    dishFilter.spiceLevel = {
+      ...(opts.minSpice != null ? { $gte: opts.minSpice } : {}),
+      ...(opts.maxSpice != null ? { $lte: opts.maxSpice } : {}),
+    };
+  }
   if (opts.query) {
     // Tokenised OR match: "spicy paneer" matches dishes containing either word,
     // so adjectives in the query never zero out results.
@@ -276,6 +282,15 @@ export async function updateCartItem(userId: string, dishId: string, quantity: n
   return cartView(cart, user.profile.budget);
 }
 
+export async function clearCart(userId: string) {
+  const user = await getUser(userId);
+  const cart = await getOrCreateCart(userId);
+  cart.items = [] as never;
+  cart.restaurantId = null;
+  await cart.save();
+  return cartView(cart, user.profile.budget);
+}
+
 export async function previewOrder(userId: string) {
   const user = await getUser(userId);
   const cart = await getOrCreateCart(userId);
@@ -427,4 +442,11 @@ export async function cancelOrder(userId: string, orderId: string) {
   order.cancelledAt = new Date();
   await order.save();
   return orderView(order);
+}
+
+export async function listOrders(userId: string) {
+  const orders = await Order.find({ userId }).sort({ placedAt: -1 }).limit(20);
+  const views = [];
+  for (const o of orders) views.push(orderView(await getOwnedOrder(userId, String(o._id))));
+  return { orders: views };
 }
